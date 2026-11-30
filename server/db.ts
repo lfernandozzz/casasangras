@@ -21,7 +21,25 @@ export async function initDatabase(): Promise<boolean> {
   const url = process.env.DATABASE_URL ?? process.env.DRIZZLE_DATABASE_URL;
   if (!url) { console.warn('DATABASE_URL não configurada; o preview usará memória temporária.'); return false; }
   try {
-    pool = mysql.createPool(url);
+    const parsed = new URL(url);
+    const sslParameter = parsed.searchParams.get('ssl')?.trim().toLowerCase();
+    const sslMode = parsed.searchParams.get('ssl-mode')?.trim().toUpperCase();
+    const tlsRequested = parsed.protocol === 'mysqls:'
+      || (sslParameter !== undefined && !['0', 'false', 'off', 'no'].includes(sslParameter))
+      || sslMode === 'REQUIRED'
+      || sslMode === 'VERIFY_IDENTITY'
+      || parsed.searchParams.has('sslaccept')
+      || parsed.hostname.endsWith('.tidbcloud.com');
+    pool = mysql.createPool({
+      host: parsed.hostname,
+      port: parsed.port ? Number(parsed.port) : 3306,
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      database: parsed.pathname.replace(/^\//, ''),
+      ssl: tlsRequested ? { rejectUnauthorized: true } : undefined,
+      waitForConnections: true,
+      connectionLimit: 5
+    });
     await pool.query(`CREATE TABLE IF NOT EXISTS products (
       id VARCHAR(20) PRIMARY KEY, name VARCHAR(120) NOT NULL, price_cents INT NOT NULL,
       category VARCHAR(50) NOT NULL, image VARCHAR(120) NOT NULL, description TEXT NOT NULL,
