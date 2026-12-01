@@ -17,7 +17,7 @@ let products = [
   {id:'NT08',price:34.90,name:'Kit de bolas natalinas',category:'Natal',image:'natal-bolas',description:'Seleção de bolas vermelhas e douradas para combinar com folhagens e luzes na árvore.'},
   {id:'NT09',price:54.90,name:'Caminho de mesa natalino',category:'Natal',image:'natal-caminho',description:'Caminho de mesa em verde e vermelho com detalhes de folhagens para a ceia.'}
 ];
-const categories = ['Todos','Mesa posta','Cozinha','Decoração'];
+const categories = ['Todos','UTILIDADE DOMÉSTICA','Cama/mesa e banho','Festas','Decoração','Perfume para ambientes.','Mesa posta','Cozinha'];
 const filters = document.querySelector('.filters');
 const grid = document.querySelector('.catalog .grid');
 const count = document.querySelector('.count');
@@ -59,7 +59,7 @@ function render(){
   const terms = normalize(search.value).split(/\s+/).filter(Boolean);
   const visible = products.filter(product=>{
     const content=normalize([product.name,product.category,product.description].join(' '));
-    return (category==='Todos'||category===product.category) && (terms.length>0||product.category!=='Natal') && terms.every(term=>content.includes(term));
+    return (category==='Todos'||normalize(category)===normalize(product.category)) && (terms.length>0||product.category!=='Natal') && terms.every(term=>content.includes(term));
   });
   for(const button of filters.children) button.setAttribute('aria-pressed',String(button.textContent===category));
   count.textContent = `${visible.length} ${visible.length===1?'item':'itens'} · Catálogo ilustrativo`;
