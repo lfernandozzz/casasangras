@@ -7,3 +7,6 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}[hidden]{display:none!important}
 
 .payment-feedback{margin:8px 0 0}
+
+.delivery-fields{border:1px solid var(--line);border-radius:12px;margin:16px 0 8px;padding:8px 12px 12px}.delivery-fields legend{font-weight:700;padding:0 5px}.address-grid{display:grid;grid-template-columns:1fr 90px;gap:9px}
+@media(max-width:420px){.address-grid{grid-template-columns:1fr 75px}}

@@ -89,8 +89,8 @@
     <p class="cart-note caption" hidden>Preços ilustrativos. A loja confirma os valores e a disponibilidade pelo WhatsApp.</p>
     <button type="button" class="btn checkout-cart" hidden>Finalizar pedido</button>
     <form class="cart-order order" hidden>
-      <label>Seu nome<input name="nome" required maxlength="80" autocomplete="given-name" placeholder="Como podemos chamar você?"></label>
-      <label>Cidade <small>(opcional)</small><input name="cidade" maxlength="80" autocomplete="address-level2" placeholder="Ex.: Miranda do Norte"></label>
+      <label>Seu nome<input name="nome" required maxlength="80" autocomplete="name" placeholder="Como podemos chamar você?"></label>
+      <fieldset class="delivery-fields"><legend>Endereço de entrega</legend><div class="address-grid"><label>CEP<input name="cep" required maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label><label>Estado<input name="estado" required maxlength="2" autocomplete="address-level1" placeholder="MA"></label></div><label>Rua<input name="rua" required maxlength="120" autocomplete="street-address" placeholder="Nome da rua ou avenida"></label><div class="address-grid"><label>Número<input name="numero" required maxlength="20" autocomplete="address-line2" placeholder="123"></label><label>Bairro<input name="bairro" required maxlength="80" autocomplete="address-level3" placeholder="Centro"></label></div><label>Complemento <small>(opcional)</small><input name="complemento" maxlength="80" autocomplete="address-line2" placeholder="Apartamento, casa, sala…"></label><label>Cidade<input name="cidade" required maxlength="80" autocomplete="address-level2" placeholder="Ex.: Miranda do Norte"></label><label>Ponto de referência <small>(opcional)</small><input name="referencia" maxlength="120" placeholder="Próximo a…"></label></fieldset>
       <button class="btn" type="submit">Enviar pedido pelo WhatsApp</button>
       <button class="btn secondary payment-btn" type="button">Pagar com Mercado Pago</button>
       <p class="payment-feedback caption" role="status" aria-live="polite"></p>

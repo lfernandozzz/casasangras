@@ -51,6 +51,13 @@ function normalizeProduct(body: unknown): CatalogItem {
   if (!/^[A-Z0-9]{2,20}$/.test(id) || name.length < 2 || category.length < 2 || !(/^[a-z0-9-]+$/i.test(image) || /^https:\/\//i.test(image)) || description.length < 2 || !Number.isFinite(price) || price <= 0 || price > 100000) throw new Error('Dados do produto inválidos.');
   return { id, name, price: Math.round(price * 100) / 100, category, image, description };
 }
+function normalizeAddress(input: unknown): { cep: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string; reference: string } {
+  const data = (input ?? {}) as Record<string, unknown>;
+  const address = { cep: text(data.cep, 9), street: text(data.street, 120), number: text(data.number, 20), complement: text(data.complement, 80), neighborhood: text(data.neighborhood, 80), city: text(data.city, 80), state: text(data.state, 2).toUpperCase(), reference: text(data.reference, 120) };
+  if (!/^\d{5}-?\d{3}$/.test(address.cep) || address.street.length < 2 || address.number.length < 1 || address.neighborhood.length < 2 || address.city.length < 2 || !/^[A-Z]{2}$/.test(address.state)) throw new Error('Informe um endereço de entrega completo.');
+  address.cep = address.cep.replace(/\D/g, '');
+  return address;
+}
 async function validateItems(input: unknown): Promise<{ items: Array<{ id: string; quantity: number; title: string; unitPrice: number }>; totalCents: number }> {
   if (!Array.isArray(input) || input.length === 0 || input.length > 50) throw new Error('Carrinho inválido.');
   const items: Array<{ id: string; quantity: number; title: string; unitPrice: number }> = []; let totalCents = 0;
@@ -76,9 +83,9 @@ app.post('/api/checkout/preferences', rateLimit('checkout', 10 * 60 * 1000, 10),
   try {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return res.status(400).json({ error: 'Requisição inválida.' });
     const token = process.env.MP_ACCESS_TOKEN; if (!token) return res.status(503).json({ error: 'O Mercado Pago ainda não foi configurado no servidor.' });
-    const { items, totalCents } = await validateItems((req.body as Record<string, unknown>).items); const customer = (req.body as Record<string, unknown>).customer as Record<string, unknown>; const customerName = text(customer?.name, 80); const city = text(customer?.city, 80); if (customerName.length < 2) return res.status(400).json({ error: 'Informe seu nome.' });
+    const { items, totalCents } = await validateItems((req.body as Record<string, unknown>).items); const customer = (req.body as Record<string, unknown>).customer as Record<string, unknown>; const customerName = text(customer?.name, 80); const address = normalizeAddress((req.body as Record<string, unknown>).address); const city = address.city; if (customerName.length < 2) return res.status(400).json({ error: 'Informe seu nome.' });
     const origin = configuredBaseUrl(); if (!origin) return res.status(503).json({ error: 'APP_URL não configurada no servidor.' });
-    const orderId = crypto.randomUUID(); await saveOrder({ id: orderId, customerName, city, itemsJson: JSON.stringify(items), totalCents, paymentStatus: 'pending', fulfillmentStatus: 'waiting' });
+    const orderId = crypto.randomUUID(); await saveOrder({ id: orderId, customerName, city, addressJson: JSON.stringify(address), itemsJson: JSON.stringify(items), totalCents, paymentStatus: 'pending', fulfillmentStatus: 'waiting' });
     const preferencePayload = { items: items.map((item) => ({ title: item.title, quantity: item.quantity, unit_price: item.unitPrice, currency_id: 'BRL' })), external_reference: orderId, notification_url: `${origin}/api/payments/webhook`, back_urls: { success: `${origin}/?payment=success&order_id=${encodeURIComponent(orderId)}`, failure: `${origin}/?payment=failure&order_id=${encodeURIComponent(orderId)}`, pending: `${origin}/?payment=pending&order_id=${encodeURIComponent(orderId)}` }, auto_return: 'approved', payer: { name: customerName } };
     const response = await fetch('https://api.mercadopago.com/checkout/preferences', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(preferencePayload) }); const data = await response.json() as { id?: string; init_point?: string; sandbox_init_point?: string; message?: string }; if (!response.ok || !data.id) return res.status(502).json({ error: data.message || 'Mercado Pago recusou a preferência.' }); await updatePreference(orderId, data.id); const testMode = process.env.MP_MODE === 'test' || token.startsWith('TEST-'); const checkoutUrl = testMode ? (data.sandbox_init_point || data.init_point) : data.init_point; if (!checkoutUrl) return res.status(502).json({ error: 'Mercado Pago não retornou o endereço do checkout.' }); return res.status(201).json({ orderId, checkoutUrl });
   } catch (error) { return res.status(error instanceof Error && error.message === 'Banco de dados indisponível.' ? 503 : 400).json({ error: error instanceof Error ? error.message : 'Não foi possível iniciar o checkout.' }); }

@@ -106,22 +106,25 @@ cartItems.addEventListener('click',event=>{const button=event.target.closest('[d
 cartButton.addEventListener('click',()=>{cartForm.hidden=true;renderCart();cartDialog.showModal();cartDialog.querySelector('h2').focus();});
 for(const selector of ['.close','.keep-shopping'])cartDialog.querySelector(selector).addEventListener('click',()=>cartDialog.close());
 checkoutCart.addEventListener('click',()=>{checkoutCart.hidden=true;cartForm.hidden=false;cartForm.elements.nome.focus();});
+function getDeliveryAddress(){const fields=['cep','rua','numero','bairro','cidade','estado'];for(const name of fields){const field=cartForm.elements[name];if(!field.value.trim()){field.setCustomValidity('Preencha este campo para a entrega.');field.reportValidity();return null;}field.setCustomValidity('');}const cep=cartForm.elements.cep.value.trim();const state=cartForm.elements.estado.value.trim().toUpperCase();if(!/^\d{5}-?\d{3}$/.test(cep)){cartForm.elements.cep.setCustomValidity('Informe um CEP válido.');cartForm.elements.cep.reportValidity();return null;}if(!/^[A-Z]{2}$/.test(state)){cartForm.elements.estado.setCustomValidity('Informe a sigla do estado, como MA.');cartForm.elements.estado.reportValidity();return null;}return {cep,street:cartForm.elements.rua.value.trim(),number:cartForm.elements.numero.value.trim(),neighborhood:cartForm.elements.bairro.value.trim(),city:cartForm.elements.cidade.value.trim(),state,complement:cartForm.elements.complemento.value.trim(),reference:cartForm.elements.referencia.value.trim()};}
 paymentButton.addEventListener('click',async()=>{
   if(!cart.size)return;
   const name=cartForm.elements.nome.value.trim();
   if(!name){cartForm.elements.nome.setCustomValidity('Informe seu nome.');cartForm.elements.nome.reportValidity();return;}
   cartForm.elements.nome.setCustomValidity('');
+  const address=getDeliveryAddress();
+  if(!address)return;
   paymentButton.disabled=true;
   paymentFeedback.textContent='Abrindo o checkout seguro…';
   try{
-    const response=await fetch('/api/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:{name,city:cartForm.elements.cidade.value.trim()},items:[...cart.entries()].map(([id,quantity])=>({id,quantity}))})});
+    const response=await fetch('/api/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:{name,city:address.city},address,items:[...cart.entries()].map(([id,quantity])=>({id,quantity}))})});
     const data=await response.json();
     if(!response.ok||!data.checkoutUrl)throw new Error(data.error||'Não foi possível iniciar o pagamento.');
     window.location.assign(data.checkoutUrl);
   }catch(error){paymentFeedback.textContent=error instanceof Error?error.message:'Não foi possível iniciar o pagamento.';paymentButton.disabled=false;}
 });
 cartForm.elements.nome.addEventListener('input',()=>cartForm.elements.nome.setCustomValidity(''));
-cartForm.addEventListener('submit',event=>{event.preventDefault();if(!cart.size)return;const name=cartForm.elements.nome.value.trim();if(!name){cartForm.elements.nome.setCustomValidity('Informe seu nome.');cartForm.elements.nome.reportValidity();return;}const city=cartForm.elements.cidade.value.trim();const lines=products.filter(product=>cart.has(product.id)).map(product=>`${cart.get(product.id)}× ${product.name} (${product.id})`);openWhatsApp(['Olá, Casas Angra! Meu nome é '+name+'. Quero fazer este pedido pelo site:','',...lines,...(city?['',`Cidade: ${city}`]:[]),'','Podem confirmar os valores, a disponibilidade e as opções de pagamento?'].join('\n'));});
+cartForm.addEventListener('submit',event=>{event.preventDefault();if(!cart.size)return;const name=cartForm.elements.nome.value.trim();if(!name){cartForm.elements.nome.setCustomValidity('Informe seu nome.');cartForm.elements.nome.reportValidity();return;}const address=getDeliveryAddress();if(!address)return;const lines=products.filter(product=>cart.has(product.id)).map(product=>`${cart.get(product.id)}× ${product.name} (${product.id})`);const addressLines=[`Entrega: ${address.street}, ${address.number}${address.complement?', '+address.complement:''}`,`${address.neighborhood} · ${address.city} - ${address.state}`,`CEP: ${address.cep}${address.reference?` · Referência: ${address.reference}`:''}`];openWhatsApp(['Olá, Casas Angra! Meu nome é '+name+'. Quero fazer este pedido pelo site:','',...lines,'',...addressLines,'','Podem confirmar os valores, a disponibilidade e as opções de pagamento?'].join('\n'));});
 async function startCatalog(){
   try{
     const response=await fetch('/api/products');
