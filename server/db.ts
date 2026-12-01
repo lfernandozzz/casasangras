@@ -52,7 +52,9 @@ export async function initDatabase(): Promise<boolean> {
       payment_status VARCHAR(32) NOT NULL DEFAULT 'pending', fulfillment_status VARCHAR(32) NOT NULL DEFAULT 'waiting',
       preference_id VARCHAR(80) NULL, payment_id VARCHAR(80) NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      INDEX idx_orders_payment_id (payment_id), INDEX idx_orders_preference_id (preference_id)
+      INDEX idx_orders_payment_id (payment_id), INDEX idx_orders_preference_id (preference_id),
+      INDEX idx_orders_created_at (created_at), INDEX idx_orders_payment_status (payment_status),
+      INDEX idx_orders_fulfillment_status (fulfillment_status)
     )`);
     for (const statement of [
       "ALTER TABLE orders ADD COLUMN payment_status VARCHAR(32) NOT NULL DEFAULT 'pending'",
@@ -80,4 +82,14 @@ export async function setPayment(id: string, status: string, paymentId: string):
 export async function setFulfillment(id: string, status: string): Promise<void> { await requirePool().execute('UPDATE orders SET fulfillment_status=? WHERE id=?', [status, id]); }
 export async function findOrder(id: string): Promise<StoredOrder | undefined> { const [rows] = await requirePool().query('SELECT * FROM orders WHERE id=? LIMIT 1', [id]); const row = (rows as any[])[0]; return row ? mapOrder(row) : undefined; }
 export async function findOrderByPaymentReference(id: string): Promise<StoredOrder | undefined> { const [rows] = await requirePool().query('SELECT * FROM orders WHERE id=? OR preference_id=? LIMIT 1', [id, id]); const row = (rows as any[])[0]; return row ? mapOrder(row) : undefined; }
-export async function listOrders(status?: string): Promise<StoredOrder[]> { const [rows] = await requirePool().query(status ? 'SELECT * FROM orders WHERE fulfillment_status=? ORDER BY created_at DESC' : 'SELECT * FROM orders ORDER BY created_at DESC', status ? [status] : []); return (rows as any[]).map(mapOrder); }
+export async function listOrders(view?: string): Promise<StoredOrder[]> {
+  const filters: Record<string, string> = {
+    active: "((payment_status IN ('approved','authorized')) OR fulfillment_status IN ('preparing','ready','delivered') OR (payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR)) AND fulfillment_status <> 'cancelled'",
+    pending: "payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR AND fulfillment_status <> 'cancelled'",
+    abandoned: "payment_status = 'pending' AND created_at < NOW() - INTERVAL 24 HOUR",
+    cancelled: "(payment_status IN ('rejected','cancelled') OR fulfillment_status = 'cancelled')"
+  };
+  const filter = view && filters[view];
+  const [rows] = await requirePool().query(`SELECT * FROM orders${filter ? ` WHERE ${filter}` : ''} ORDER BY created_at DESC`);
+  return (rows as any[]).map(mapOrder);
+}

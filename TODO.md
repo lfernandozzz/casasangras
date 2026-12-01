@@ -11,3 +11,4 @@
 - [x] Dependências de produção auditadas sem vulnerabilidades conhecidas no momento da verificação.
 - [ ] Configurar na Vercel `SESSION_SECRET` com pelo menos 32 bytes aleatórios e confirmar `APP_URL=https://casasangras-one.vercel.app`.
 - [ ] Atualizar no Mercado Pago o webhook para `https://casasangras-one.vercel.app/api/payments/webhook`.
+- [x] Organizar o painel de pedidos por visões de pedidos ativos, aguardando pagamento, checkouts abandonados, cancelados/recusados e todos os registros, sem apagar o histórico do banco.
