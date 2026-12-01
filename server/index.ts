@@ -105,7 +105,8 @@ app.get('/api/admin/orders', requireAdmin, async (req, res) => { try { requireDa
 app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => { try { requireDatabase(); const id = text(req.params.id, 80); if (typeof req.body?.fulfillmentStatus === 'string') { const status = text(req.body.fulfillmentStatus, 30); if (!allowedFulfillment.has(status)) return res.status(400).json({ error: 'Status de entrega inválido.' }); await setFulfillment(id, status); } if (typeof req.body?.paymentStatus === 'string') { const status = text(req.body.paymentStatus, 30); if (!['pending', 'approved', 'authorized', 'rejected', 'refunded', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Status de pagamento inválido.' }); await setPayment(id, status, 'admin'); } return res.json({ ok: true }); } catch { return res.status(503).json({ error: 'Banco indisponível.' }); } });
 
 app.get('/', (_req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
-app.get('/admin', (_req, res) => res.sendFile(path.join(publicRoot, 'admin.html')));
+app.get('/gestao-casas-angra', (_req, res) => res.sendFile(path.join(publicRoot, 'admin.html')));
+app.get(['/admin', '/admin.html'], (_req, res) => res.sendStatus(404));
 app.use(express.static(publicRoot, { dotfiles: 'deny', fallthrough: true }));
 
 export const databaseInitialization = initDatabase();
