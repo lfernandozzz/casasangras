@@ -106,8 +106,9 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => { try { req
 
 app.get('/', (_req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
 app.get('/gestao-casas-angra', (_req, res) => res.sendFile(path.join(publicRoot, 'admin.html')));
-app.get(['/admin', '/admin.html'], (_req, res) => res.sendStatus(404));
+app.get(['/admin', '/admin.html'], (_req, res) => res.status(404).sendFile(path.join(publicRoot, '404.html')));
 app.use(express.static(publicRoot, { dotfiles: 'deny', fallthrough: true }));
+app.use((req, res) => { if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Rota não encontrada.' }); return res.status(404).sendFile(path.join(publicRoot, '404.html')); });
 
 export const databaseInitialization = initDatabase();
 export default app;
