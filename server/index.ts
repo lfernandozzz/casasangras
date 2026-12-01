@@ -3,7 +3,7 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { catalog, catalogById, type CatalogItem } from './catalog.js';
-import { databaseReady, findOrder, findOrderByPaymentReference, findProduct, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
+import { databaseReady, findOrder, findOrderByPaymentReference, findProduct, getAdminSummary, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
 
 const app = express();
 const root = process.cwd();
@@ -90,6 +90,7 @@ app.post('/api/admin/login', rateLimit('admin-login', 15 * 60 * 1000, 5), (req, 
 app.post('/api/admin/logout', (_req, res) => { res.setHeader('Set-Cookie', '__Host-admin_session=; HttpOnly; Path=/; SameSite=Strict; Secure; Max-Age=0'); res.json({ ok: true }); });
 app.get('/api/admin/me', requireAdmin, (_req, res) => res.json({ ok: true }));
 app.get('/api/admin/products', requireAdmin, async (_req, res) => { try { requireDatabase(); return res.json(await listProducts()); } catch { return res.status(503).json({ error: 'Banco indisponível.' }); } });
+app.get('/api/admin/dashboard', requireAdmin, async (_req, res) => { try { requireDatabase(); const summary = await getAdminSummary(); return res.json({ ...summary, recentOrders: summary.recentOrders.map(publicOrder) }); } catch { return res.status(503).json({ error: 'Banco indisponível.' }); } });
 app.post('/api/admin/products', requireAdmin, async (req, res) => { try { requireDatabase(); const product = normalizeProduct(req.body); if (await findProduct(product.id)) return res.status(409).json({ error: 'Esse código já existe.' }); await insertProduct(product); return res.status(201).json(mapProduct({ ...product, active: true })); } catch (error) { return res.status(error instanceof Error && error.message === 'Banco de dados indisponível.' ? 503 : 400).json({ error: error instanceof Error ? error.message : 'Produto inválido.' }); } });
 app.put('/api/admin/products/:id', requireAdmin, async (req, res) => { try { requireDatabase(); const id = text(req.params.id, 20).toUpperCase(); const product = normalizeProduct({ ...(req.body as object), id }); await updateProduct(id, product); return res.json(mapProduct({ ...product, active: true })); } catch (error) { return res.status(error instanceof Error && error.message === 'Banco de dados indisponível.' ? 503 : 400).json({ error: error instanceof Error ? error.message : 'Produto inválido.' }); } });
 app.patch('/api/admin/products/:id/active', requireAdmin, async (req, res) => { try { requireDatabase(); await setProductActive(text(req.params.id, 20).toUpperCase(), Boolean(req.body?.active)); return res.json({ ok: true }); } catch { return res.status(503).json({ error: 'Banco indisponível.' }); } });

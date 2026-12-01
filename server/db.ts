@@ -14,6 +14,16 @@ export type StoredOrder = {
   paymentId?: string;
   createdAt?: string;
 };
+export type AdminSummary = {
+  activeCount: number;
+  pendingCount: number;
+  abandonedCount: number;
+  cancelledCount: number;
+  approvedOrderCount: number;
+  approvedRevenueCents: number;
+  activeProductCount: number;
+  recentOrders: StoredOrder[];
+};
 
 let pool: Pool | undefined;
 
@@ -92,4 +102,18 @@ export async function listOrders(view?: string): Promise<StoredOrder[]> {
   const filter = view && filters[view];
   const [rows] = await requirePool().query(`SELECT * FROM orders${filter ? ` WHERE ${filter}` : ''} ORDER BY created_at DESC`);
   return (rows as any[]).map(mapOrder);
+}
+export async function getAdminSummary(): Promise<AdminSummary> {
+  const [counts] = await requirePool().query(`SELECT
+    COALESCE(SUM(CASE WHEN ((payment_status IN ('approved','authorized')) OR fulfillment_status IN ('preparing','ready','delivered') OR (payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR)) AND fulfillment_status <> 'cancelled' THEN 1 ELSE 0 END), 0) AS active_count,
+    COALESCE(SUM(CASE WHEN payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR AND fulfillment_status <> 'cancelled' THEN 1 ELSE 0 END), 0) AS pending_count,
+    COALESCE(SUM(CASE WHEN payment_status = 'pending' AND created_at < NOW() - INTERVAL 24 HOUR THEN 1 ELSE 0 END), 0) AS abandoned_count,
+    COALESCE(SUM(CASE WHEN payment_status IN ('rejected','cancelled') OR fulfillment_status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelled_count,
+    COALESCE(SUM(CASE WHEN payment_status IN ('approved','authorized') THEN 1 ELSE 0 END), 0) AS approved_order_count,
+    COALESCE(SUM(CASE WHEN payment_status IN ('approved','authorized') THEN total_cents ELSE 0 END), 0) AS approved_revenue_cents
+    FROM orders`);
+  const [products] = await requirePool().query('SELECT COUNT(*) AS active_product_count FROM products WHERE active = TRUE');
+  const [recent] = await requirePool().query('SELECT * FROM orders ORDER BY created_at DESC LIMIT 5');
+  const count = (counts as any[])[0] ?? {}; const productCount = (products as any[])[0] ?? {};
+  return { activeCount: Number(count.active_count), pendingCount: Number(count.pending_count), abandonedCount: Number(count.abandoned_count), cancelledCount: Number(count.cancelled_count), approvedOrderCount: Number(count.approved_order_count), approvedRevenueCents: Number(count.approved_revenue_cents), activeProductCount: Number(productCount.active_product_count), recentOrders: (recent as any[]).map(mapOrder) };
 }
