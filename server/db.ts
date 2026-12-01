@@ -73,6 +73,9 @@ export async function initDatabase(): Promise<boolean> {
       ,"ALTER TABLE orders ADD COLUMN address_json LONGTEXT NULL"
     ]) { try { await pool.query(statement); } catch (error) { if (!String(error).includes('Duplicate column')) throw error; } }
     await pool.query("UPDATE orders SET payment_status = status WHERE payment_status = 'pending' AND status <> 'pending'");
+    await pool.query("UPDATE products SET category = 'Cama/mesa e banho' WHERE category = 'Mesa posta'");
+    await pool.query("UPDATE products SET category = 'UTILIDADE DOMÉSTICA' WHERE category = 'Cozinha'");
+    await pool.query("UPDATE products SET category = 'Festas' WHERE category = 'Natal'");
     for (const item of catalog) {
       await pool.execute(`INSERT IGNORE INTO products (id,name,price_cents,category,image,description,active) VALUES (?,?,?,?,?,?,TRUE)`, [item.id, item.name, Math.round(item.price * 100), item.category, item.image, item.description]);
     }
