@@ -5,6 +5,7 @@ export type CatalogItem = {
   category: string;
   image: string;
   description: string;
+  imageData?: string;
 };
 
 export const catalog: CatalogItem[] = [

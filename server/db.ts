@@ -53,7 +53,7 @@ export async function initDatabase(): Promise<boolean> {
     });
     await pool.query(`CREATE TABLE IF NOT EXISTS products (
       id VARCHAR(20) PRIMARY KEY, name VARCHAR(120) NOT NULL, price_cents INT NOT NULL,
-      category VARCHAR(50) NOT NULL, image VARCHAR(120) NOT NULL, description TEXT NOT NULL,
+      category VARCHAR(50) NOT NULL, image VARCHAR(500) NOT NULL, image_data LONGTEXT NULL, description TEXT NOT NULL,
       active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )`);
@@ -71,13 +71,15 @@ export async function initDatabase(): Promise<boolean> {
       "ALTER TABLE orders ADD COLUMN payment_status VARCHAR(32) NOT NULL DEFAULT 'pending'",
       "ALTER TABLE orders ADD COLUMN fulfillment_status VARCHAR(32) NOT NULL DEFAULT 'waiting'"
       ,"ALTER TABLE orders ADD COLUMN address_json LONGTEXT NULL"
+      ,"ALTER TABLE products MODIFY COLUMN image VARCHAR(500) NOT NULL"
+      ,"ALTER TABLE products ADD COLUMN image_data LONGTEXT NULL"
     ]) { try { await pool.query(statement); } catch (error) { if (!String(error).includes('Duplicate column')) throw error; } }
     await pool.query("UPDATE orders SET payment_status = status WHERE payment_status = 'pending' AND status <> 'pending'");
     await pool.query("UPDATE products SET category = 'Cama/mesa e banho' WHERE category = 'Mesa posta'");
     await pool.query("UPDATE products SET category = 'UTILIDADE DOMÉSTICA' WHERE category = 'Cozinha'");
     await pool.query("UPDATE products SET category = 'Festas' WHERE category = 'Natal'");
     for (const item of catalog) {
-      await pool.execute(`INSERT IGNORE INTO products (id,name,price_cents,category,image,description,active) VALUES (?,?,?,?,?,?,TRUE)`, [item.id, item.name, Math.round(item.price * 100), item.category, item.image, item.description]);
+      await pool.execute(`INSERT IGNORE INTO products (id,name,price_cents,category,image,image_data,description,active) VALUES (?,?,?,?,?,?,?,TRUE)`, [item.id, item.name, Math.round(item.price * 100), item.category, item.image, item.imageData ?? null, item.description]);
     }
     return true;
   } catch (error) { console.error('Não foi possível inicializar o banco:', error); pool = undefined; return false; }
@@ -88,8 +90,9 @@ function mapProduct(row: any): ProductRecord { return { id: row.id, name: row.na
 function mapOrder(row: any): StoredOrder { return { id: row.id, customerName: row.customer_name, city: row.city, itemsJson: row.items_json, totalCents: Number(row.total_cents), paymentStatus: row.payment_status ?? row.status, fulfillmentStatus: row.fulfillment_status ?? 'waiting', preferenceId: row.preference_id ?? undefined, paymentId: row.payment_id ?? undefined, addressJson: row.address_json ?? undefined, createdAt: row.created_at?.toISOString?.() ?? String(row.created_at ?? '') }; }
 export async function listProducts(activeOnly = false): Promise<ProductRecord[]> { const [rows] = await requirePool().query(`SELECT * FROM products ${activeOnly ? 'WHERE active = TRUE' : ''} ORDER BY created_at DESC, name ASC`); return (rows as any[]).map(mapProduct); }
 export async function findProduct(id: string): Promise<ProductRecord | undefined> { const [rows] = await requirePool().query('SELECT * FROM products WHERE id = ? LIMIT 1', [id]); const row = (rows as any[])[0]; return row ? mapProduct(row) : undefined; }
-export async function insertProduct(product: CatalogItem): Promise<void> { await requirePool().execute('INSERT INTO products (id,name,price_cents,category,image,description,active) VALUES (?,?,?,?,?,?,TRUE)', [product.id, product.name, Math.round(product.price * 100), product.category, product.image, product.description]); }
-export async function updateProduct(id: string, product: CatalogItem): Promise<void> { await requirePool().execute('UPDATE products SET name=?,price_cents=?,category=?,image=?,description=? WHERE id=?', [product.name, Math.round(product.price * 100), product.category, product.image, product.description, id]); }
+export async function insertProduct(product: CatalogItem): Promise<void> { await requirePool().execute('INSERT INTO products (id,name,price_cents,category,image,image_data,description,active) VALUES (?,?,?,?,?,?,?,TRUE)', [product.id, product.name, Math.round(product.price * 100), product.category, product.image, product.imageData ?? null, product.description]); }
+export async function updateProduct(id: string, product: CatalogItem): Promise<void> { await requirePool().execute('UPDATE products SET name=?,price_cents=?,category=?,image=?,image_data=COALESCE(?, image_data),description=? WHERE id=?', [product.name, Math.round(product.price * 100), product.category, product.image, product.imageData ?? null, product.description, id]); }
+export async function getProductImage(id: string): Promise<string | undefined> { const [rows] = await requirePool().query('SELECT image_data FROM products WHERE id=? AND image_data IS NOT NULL LIMIT 1', [id]); const row = (rows as any[])[0]; return row?.image_data ? String(row.image_data) : undefined; }
 export async function setProductActive(id: string, active: boolean): Promise<void> { await requirePool().execute('UPDATE products SET active=? WHERE id=?', [active, id]); }
 export async function insertOrder(order: StoredOrder): Promise<void> { await requirePool().execute(`INSERT INTO orders (id,customer_name,city,items_json,total_cents,status,payment_status,fulfillment_status,preference_id,payment_id,address_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [order.id, order.customerName, order.city, order.itemsJson, order.totalCents, order.paymentStatus, order.paymentStatus, order.fulfillmentStatus, order.preferenceId ?? null, order.paymentId ?? null, order.addressJson ?? null]); }
 export async function setPreference(id: string, preferenceId: string): Promise<void> { await requirePool().execute('UPDATE orders SET preference_id=? WHERE id=?', [preferenceId, id]); }

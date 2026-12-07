@@ -3,7 +3,7 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { catalog, catalogById, type CatalogItem } from './catalog.js';
-import { databaseReady, findOrder, findOrderByPaymentReference, findProduct, getAdminSummary, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
+import { databaseReady, findOrder, findOrderByPaymentReference, findProduct, getAdminSummary, getProductImage, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
 
 const app = express();
 const root = process.cwd();
@@ -14,7 +14,7 @@ const allowedFulfillment = new Set(['waiting', 'preparing', 'ready', 'delivered'
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '1mb' }));
 app.use('/api', helmet({ contentSecurityPolicy: false, frameguard: false }));
 
 function text(value: unknown, max: number): string { return typeof value === 'string' ? value.trim().slice(0, max) : ''; }
@@ -35,7 +35,7 @@ function configuredBaseUrl(): string | undefined {
   const configured = text(process.env.APP_URL, 300).replace(/\/$/, '');
   return /^https:\/\//i.test(configured) ? configured : undefined;
 }
-function mapProduct(product: ProductRecord | CatalogItem): Record<string, unknown> { return { ...product, price: Number(product.price) }; }
+function mapProduct(product: ProductRecord | CatalogItem): Record<string, unknown> { const { imageData: _imageData, ...safeProduct } = product; return { ...safeProduct, price: Number(product.price) }; }
 function requireDatabase(): void { if (!databaseReady()) throw new Error('Banco de dados indisponível.'); }
 async function saveOrder(order: StoredOrder): Promise<void> { requireDatabase(); memoryOrders.set(order.id, order); await insertOrder(order); }
 async function updatePreference(id: string, preferenceId: string): Promise<void> { const memory = memoryOrders.get(id); if (memory) memory.preferenceId = preferenceId; requireDatabase(); await setPreference(id, preferenceId); }
@@ -47,9 +47,9 @@ async function findTrustedProduct(id: string): Promise<ProductRecord | CatalogIt
 
 function normalizeProduct(body: unknown): CatalogItem {
   const data = body as Record<string, unknown>;
-  const id = text(data?.id, 20).toUpperCase(); const name = text(data?.name, 120); const category = text(data?.category, 50); const rawImage = text(data?.image, 500); const image = /^https:\/\//i.test(rawImage) ? rawImage : rawImage.replace(/\.webp$/i, ''); const description = text(data?.description, 500); const price = Number(String(data?.price ?? '').replace(',', '.'));
-  if (!/^[A-Z0-9]{2,20}$/.test(id) || name.length < 2 || category.length < 2 || !(/^[a-z0-9-]+$/i.test(image) || /^https:\/\//i.test(image)) || description.length < 2 || !Number.isFinite(price) || price <= 0 || price > 100000) throw new Error('Dados do produto inválidos.');
-  return { id, name, price: Math.round(price * 100) / 100, category, image, description };
+  const id = text(data?.id, 20).toUpperCase(); const name = text(data?.name, 120); const category = text(data?.category, 50); const rawImage = text(data?.image, 500); const imageData = text(data?.imageData, 900000); const image = imageData ? `uploaded:${id}` : (/^https:\/\//i.test(rawImage) ? rawImage : rawImage.replace(/\.webp$/i, '')); const description = text(data?.description, 500); const price = Number(String(data?.price ?? '').replace(',', '.'));
+  if (!/^[A-Z0-9]{2,20}$/.test(id) || name.length < 2 || category.length < 2 || !(/^[a-z0-9-]+$/i.test(image) || /^https:\/\//i.test(image) || /^uploaded:[A-Z0-9]{2,20}$/.test(image)) || (imageData && !/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(imageData)) || description.length < 2 || !Number.isFinite(price) || price <= 0 || price > 100000) throw new Error('Dados do produto inválidos.');
+  return { id, name, price: Math.round(price * 100) / 100, category, image, description, ...(imageData ? { imageData } : {}) };
 }
 function normalizeAddress(input: unknown): { cep: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string; reference: string } {
   const data = (input ?? {}) as Record<string, unknown>;
@@ -79,6 +79,7 @@ function publicOrder(order: StoredOrder): Record<string, unknown> { return { ...
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/products', async (_req, res) => { try { return res.json(await activeProductList()); } catch { return res.status(503).json({ error: 'Catálogo indisponível.' }); } });
+app.get('/api/images/:id', async (req, res) => { try { requireDatabase(); const data = await getProductImage(text(req.params.id, 20).toUpperCase()); if (!data) return res.sendStatus(404); const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+=*)$/.exec(data); if (!match) return res.sendStatus(404); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.type(match[1]).send(Buffer.from(match[2], 'base64')); } catch { return res.sendStatus(404); } });
 app.post('/api/checkout/preferences', rateLimit('checkout', 10 * 60 * 1000, 10), async (req, res) => {
   try {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return res.status(400).json({ error: 'Requisição inválida.' });

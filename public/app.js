@@ -40,7 +40,7 @@ const maxQuantity = 999;
 const currency = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const normalize = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;',"\"":'&quot;'}[character]));
-const imageSrc = image => { const value=String(image||''); if(/^https:\/\//i.test(value)){ try { const url=new URL(value); return url.protocol==='https:' ? url.href : '/img/marca.png'; } catch { return '/img/marca.png'; } } return /^[a-z0-9-]+$/i.test(value) ? `/img/${value}.webp` : '/img/marca.png'; };
+const imageSrc = image => { const value=String(image||''); if(/^uploaded:[a-z0-9-]+$/i.test(value))return `/api/images/${encodeURIComponent(value.slice(9))}`; if(/^https:\/\//i.test(value)){ try { const url=new URL(value); return url.protocol==='https:' ? url.href : '/img/marca.png'; } catch { return '/img/marca.png'; } } return /^[a-z0-9-]+$/i.test(value) ? `/img/${value}.webp` : '/img/marca.png'; };
 
 let category = 'Todos';
 let selected;
