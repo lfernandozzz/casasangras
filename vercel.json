@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "functions": {
+    "api/**/*": {
+      "memory": 512,
+      "maxDuration": 15
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
