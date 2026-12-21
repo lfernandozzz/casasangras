@@ -78,7 +78,6 @@ export async function initDatabase(): Promise<boolean> {
     await pool.query("UPDATE products SET category = 'Cama/mesa e banho' WHERE category = 'Mesa posta'");
     await pool.query("UPDATE products SET category = 'UTILIDADE DOMÉSTICA' WHERE category = 'Cozinha'");
     await pool.query("UPDATE products SET category = 'Festas' WHERE category = 'Natal'");
-    if (process.env.CLEAR_ORDERS_ON_START === 'true') { await pool.query('DELETE FROM orders'); console.warn('Histórico de pedidos limpo por solicitação administrativa.'); }
     for (const item of catalog) {
       await pool.execute(`INSERT IGNORE INTO products (id,name,price_cents,category,image,image_data,description,active) VALUES (?,?,?,?,?,?,?,TRUE)`, [item.id, item.name, Math.round(item.price * 100), item.category, item.image, item.imageData ?? null, item.description]);
     }
