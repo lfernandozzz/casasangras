@@ -62,7 +62,7 @@ function render(){
     return (category==='Todos'||normalize(category)===normalize(product.category)) && (terms.length>0||product.category!=='Natal') && terms.every(term=>content.includes(term));
   });
   for(const button of filters.children) button.setAttribute('aria-pressed',String(button.textContent===category));
-  count.textContent = `${visible.length} ${visible.length===1?'item':'itens'} · Catálogo ilustrativo`;
+  count.textContent = `${visible.length} ${visible.length===1?'item':'itens'} · Catálogo`;
   grid.replaceChildren();
   if(!visible.length){
     const empty=document.createElement('div'); empty.className='empty';
