@@ -1,4 +1,4 @@
-const whatsappNumber = '5598984932758';
+const whatsappNumber = '5598985414064';
 let products = [];
 const categories = ['Todos','UTILIDADE DOMÉSTICA','Cama/mesa e banho','Festas','Decoração','Perfume para ambientes.'];
 const filters = document.querySelector('.filters');
