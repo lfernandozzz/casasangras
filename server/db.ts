@@ -81,6 +81,7 @@ export async function initDatabase(): Promise<boolean> {
     for (const item of catalog) {
       await pool.execute(`INSERT IGNORE INTO products (id,name,price_cents,category,image,image_data,description,active) VALUES (?,?,?,?,?,?,?,TRUE)`, [item.id, item.name, Math.round(item.price * 100), item.category, item.image, item.imageData ?? null, item.description]);
     }
+    await pool.query("DELETE FROM products WHERE id IN ('MA01','MA02','MA03','MA04','MA05','MA06','MA07','NT01','NT02','NT03','NT04','NT05','NT06','NT07','NT08','NT09')");
     return true;
   } catch (error) { console.error('Não foi possível inicializar o banco:', error); pool = undefined; return false; }
 }
