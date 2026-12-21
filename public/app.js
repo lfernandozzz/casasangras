@@ -8,6 +8,7 @@ const search = document.querySelector('#search');
 const dialog = document.querySelector('#product-dialog');
 const order = document.querySelector('#product-dialog .order');
 const productActions = document.querySelector('.product-actions');
+const addToCartButton = document.querySelector('.add-to-cart');
 const cartDialog = document.querySelector('#cart-dialog');
 const cartButton = document.querySelector('.cart-toggle');
 const cartItems = document.querySelector('.cart-items');
@@ -74,6 +75,12 @@ search.addEventListener('input',()=>{category='Todos';render();if(search.value.t
 document.querySelector('.search').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#catalogo').scrollIntoView({behavior:'smooth'});});
 function openProductOrder(){directPurchase=true;productActions.hidden=true;order.hidden=false;order.elements.nome.focus();}
 document.querySelector('.buy-now').addEventListener('click',()=>openProductOrder());
+addToCartButton.addEventListener('click',()=>{
+  if(!selected)return;
+  setQuantity(selected.id,(cart.get(selected.id)||0)+1);
+  dialog.close();
+  cartButton.querySelector('.cart-count').textContent=[...cart.values()].reduce((total,value)=>total+value,0);
+});
 document.querySelector('#product-dialog .close').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});
 dialog.addEventListener('close',()=>opener?.focus());
