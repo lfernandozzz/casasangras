@@ -39,14 +39,14 @@
     </section>
 
     <section class="catalog wrap" id="catalogo" aria-labelledby="catalog-title">
-      <div class="section-head"><div><p class="eyebrow">ENCONTRE POR CATEGORIA</p><h2 id="catalog-title">Escolhas para sua casa</h2></div><p class="caption">Preços ilustrativos. Consulte valores e disponibilidade pelo WhatsApp.</p></div>
+      <div class="section-head"><div><p class="eyebrow">ENCONTRE POR CATEGORIA</p><h2 id="catalog-title">Escolhas para sua casa</h2></div><p class="caption">Consulte valores e disponibilidade pelo WhatsApp.</p></div>
       <div class="filters" aria-label="Filtrar por categoria"></div>
       <p class="count" aria-live="polite"></p>
       <div class="grid"></div>
     </section>
 
     <section class="holiday-section wrap" id="natal" aria-labelledby="holiday-title">
-      <div class="section-head"><div><p class="eyebrow">NATAL CASAS ANGRA</p><h2 id="holiday-title">Especial de Natal</h2></div><p class="caption">Preços ilustrativos. Consulte a disponibilidade pelo WhatsApp.</p></div>
+      <div class="section-head"><div><p class="eyebrow">NATAL CASAS ANGRA</p><h2 id="holiday-title">Especial de Natal</h2></div><p class="caption">Consulte a disponibilidade pelo WhatsApp.</p></div>
       <div class="grid holiday-grid"></div>
     </section>
 
@@ -64,7 +64,7 @@
     <div class="product-sheet">
       <img id="order-image" alt="">
       <h2 id="order-title" tabindex="-1"></h2>
-      <p class="sheet-price"><strong id="order-price"></strong> <span>Preço ilustrativo</span></p>
+      <p class="sheet-price"><strong id="order-price"></strong></p>
       <p id="order-desc"></p>
       <div class="product-actions">
         <button type="button" class="btn add-cart">Adicionar ao carrinho</button>
@@ -77,7 +77,7 @@
       <fieldset class="delivery-fields"><legend>Endereço de entrega</legend><div class="address-grid"><label>CEP<input name="cep" required maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label><label>Estado<input name="estado" required maxlength="2" autocomplete="address-level1" placeholder="MA"></label></div><label>Rua<input name="rua" required maxlength="120" autocomplete="street-address" placeholder="Nome da rua ou avenida"></label><div class="address-grid"><label>Número<input name="numero" required maxlength="20" autocomplete="address-line2" placeholder="123"></label><label>Bairro<input name="bairro" required maxlength="80" autocomplete="address-level3" placeholder="Centro"></label></div><label>Complemento <small>(opcional)</small><input name="complemento" maxlength="80" autocomplete="address-line2" placeholder="Apartamento, casa, sala…"></label><label>Cidade<input name="cidade" required maxlength="80" autocomplete="address-level2" placeholder="Ex.: Miranda do Norte"></label><label>Ponto de referência <small>(opcional)</small><input name="referencia" maxlength="120" placeholder="Próximo a…"></label></fieldset>
       <p class="caption">Escolha uma opção para continuar com este produto.</p>
       <button class="btn" type="submit">Enviar pedido pelo WhatsApp</button>
-      <button class="btn secondary direct-payment-btn" type="button">Pagar com Mercado Pago</button>
+      <button class="btn secondary direct-payment-btn" type="button">Pagar</button>
       <p class="direct-payment-feedback caption" role="status" aria-live="polite"></p>
     </form>
   </dialog>
@@ -88,13 +88,13 @@
     <p class="empty-cart" hidden>Seu carrinho está vazio.</p>
     <ul class="cart-items"></ul>
     <p class="cart-summary" hidden><span>Subtotal estimado</span><strong class="cart-total"></strong></p>
-    <p class="cart-note caption" hidden>Preços ilustrativos. A loja confirma os valores e a disponibilidade pelo WhatsApp.</p>
+    <p class="cart-note caption" hidden>A loja confirma os valores e a disponibilidade pelo WhatsApp.</p>
     <button type="button" class="btn checkout-cart" hidden>Finalizar pedido</button>
     <form class="cart-order order" hidden>
       <label>Seu nome<input name="nome" required maxlength="80" autocomplete="name" placeholder="Como podemos chamar você?"></label>
       <fieldset class="delivery-fields"><legend>Endereço de entrega</legend><div class="address-grid"><label>CEP<input name="cep" required maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"></label><label>Estado<input name="estado" required maxlength="2" autocomplete="address-level1" placeholder="MA"></label></div><label>Rua<input name="rua" required maxlength="120" autocomplete="street-address" placeholder="Nome da rua ou avenida"></label><div class="address-grid"><label>Número<input name="numero" required maxlength="20" autocomplete="address-line2" placeholder="123"></label><label>Bairro<input name="bairro" required maxlength="80" autocomplete="address-level3" placeholder="Centro"></label></div><label>Complemento <small>(opcional)</small><input name="complemento" maxlength="80" autocomplete="address-line2" placeholder="Apartamento, casa, sala…"></label><label>Cidade<input name="cidade" required maxlength="80" autocomplete="address-level2" placeholder="Ex.: Miranda do Norte"></label><label>Ponto de referência <small>(opcional)</small><input name="referencia" maxlength="120" placeholder="Próximo a…"></label></fieldset>
       <button class="btn" type="submit">Enviar pedido pelo WhatsApp</button>
-      <button class="btn secondary payment-btn" type="button">Pagar com Mercado Pago</button>
+      <button class="btn secondary payment-btn" type="button">Pagar</button>
       <p class="payment-feedback caption" role="status" aria-live="polite"></p>
     </form>
     <button type="button" class="btn secondary keep-shopping">Continuar comprando</button>

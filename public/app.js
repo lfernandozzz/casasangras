@@ -9,7 +9,7 @@ let products = [
   {id:'MA07',price:24.90,name:'Enfeites natalinos',category:'Festas',image:'natal',description:'Detalhes dourados para compor a árvore e decorar a casa no Natal.'},
   {id:'NT01',price:69.90,name:'Papai Noel decorativo',category:'Festas',image:'natal-noel',description:'Figura de Papai Noel em vermelho e branco para decorar aparadores, estantes e cantinhos da casa.'},
   {id:'NT02',price:249.90,name:'Árvore de Natal',category:'Festas',image:'natal-arvore',description:'Árvore verde para montar e decorar com suas luzes e enfeites favoritos. Consulte tamanhos e itens inclusos.'},
-  {id:'NT03',price:34.90,name:'Taça vermelha de Natal',category:'Festas',image:'natal-taca',description:'Taça com textura em relevo e tom vermelho para compor a mesa da ceia. Preço ilustrativo por unidade.'},
+  {id:'NT03',price:34.90,name:'Taça vermelha de Natal',category:'Festas',image:'natal-taca',description:'Taça com textura em relevo e tom vermelho para compor a mesa da ceia.'},
   {id:'NT04',price:44.90,name:'Prato com folhagens natalinas',category:'Festas',image:'natal-prato',description:'Prato claro com borda verde e folhagens decorativas, pensado para a mesa posta de Natal.'},
   {id:'NT05',price:29.90,name:'Estrela dourada para árvore',category:'Festas',image:'natal-estrela',description:'Ponteira em formato de estrela para finalizar a decoração da árvore de Natal.'},
   {id:'NT06',price:39.90,name:'Pisca-pisca de luz quente',category:'Festas',image:'natal-luzes',description:'Cordão de luzes quentes para decorar árvores e arranjos. Consulte comprimento, alimentação e condições de uso.'},
