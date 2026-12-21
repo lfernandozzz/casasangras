@@ -60,7 +60,6 @@ function createProductCard(product,index){
   const button=card.querySelector('button');
   button.addEventListener('click',()=>{
     selected=product; opener=button; order.reset(); order.hidden=true; productActions.hidden=false; directPurchase=false;
-    order.querySelector('button[type="submit"]').textContent='Continuar no WhatsApp';
     document.querySelector('#order-image').src=imageSrc(product.image);
     document.querySelector('#order-image').alt=product.name;
     document.querySelector('#order-title').textContent=product.name;
