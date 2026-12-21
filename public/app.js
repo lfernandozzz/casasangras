@@ -84,6 +84,9 @@ dialog.addEventListener('close',()=>opener?.focus());
 order.elements.nome.addEventListener('input',()=>order.elements.nome.setCustomValidity(''));
 order.addEventListener('submit',event=>{event.preventDefault();const name=order.elements.nome.value.trim();if(!name){order.elements.nome.setCustomValidity('Informe seu nome.');order.elements.nome.reportValidity();return;}const address=getDeliveryAddress(order);if(!address)return;const addressLines=[`Entrega: ${address.street}, ${address.number}${address.complement?', '+address.complement:''}`,`${address.neighborhood} · ${address.city} - ${address.state}`,`CEP: ${address.cep}${address.reference?` · Referência: ${address.reference}`:''}`];const message=[`Olá, Casas Angra! Meu nome é ${name}${directPurchase?'. Quero fazer este pedido pelo site:':'. Vi este item no catálogo do site:'}`,'',`Produto: ${selected.name} (${selected.id})`,`Quantidade: ${order.elements.quantidade.value}`,...addressLines,'','Podem confirmar o valor, a disponibilidade e as opções de pagamento?'].join('\n');openWhatsApp(message);dialog.close();});
 function openWhatsApp(message){window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`);}
+function savePendingPayment(orderId,name,address,items){try{localStorage.setItem('casas-angra-pending-payment',JSON.stringify({orderId,name,address,items}));}catch{}}
+function paymentWhatsAppMessage(data){const lines=data.items.map(item=>`${item.quantity}× ${item.title}`).join('\n');const address=data.address;return [`Olá, Casas Angra! Meu pagamento foi realizado pelo site.`,`Pedido: ${data.orderId||'não informado'}`,`Cliente: ${data.name}`,`Itens:`,lines,`Endereço de entrega: ${address.street}, ${address.number}`,`${address.neighborhood} · ${address.city} - ${address.state}`,`CEP: ${address.cep}${address.complement?` · Complemento: ${address.complement}`:''}${address.reference?` · Referência: ${address.reference}`:''}`].join('\n');}
+function showPaymentWhatsApp(feedback){try{const data=JSON.parse(localStorage.getItem('casas-angra-pending-payment')||'null');if(!data)return;feedback.textContent='Pagamento aprovado. Envie os dados do pedido pelo WhatsApp:';const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Enviar dados pelo WhatsApp';button.addEventListener('click',()=>openWhatsApp(paymentWhatsAppMessage(data)));feedback.append(' ',button);localStorage.removeItem('casas-angra-pending-payment');}catch{}}
 function readCart(){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey))||{};return new Map(products.filter(({id})=>Number.isInteger(saved[id])&&saved[id]>0&&saved[id]<=maxQuantity).map(({id})=>[id,saved[id]]));}catch{return new Map();}}
 function setQuantity(id,quantity){if(quantity>maxQuantity)return false;if(quantity>0)cart.set(id,quantity);else cart.delete(id);try{localStorage.setItem(cartStorageKey,JSON.stringify(Object.fromEntries(cart)));}catch{}renderCart();return true;}
 function renderCart(){const quantity=[...cart.values()].reduce((total,value)=>total+value,0);cartButton.querySelector('.cart-count').textContent=quantity;cartItems.replaceChildren();let subtotalCents=0;for(const product of products){const units=cart.get(product.id);if(!units)continue;const lineCents=Math.round(product.price*100)*units;subtotalCents+=lineCents;const item=document.createElement('li');item.dataset.product=product.id;item.innerHTML=`<img src="${escapeHtml(imageSrc(product.image))}" alt=""><div><strong>${escapeHtml(product.name)}</strong><div>${currency.format(lineCents/100)}</div><div class="cart-controls"><button type="button" data-change="-1" aria-label="Diminuir quantidade de ${escapeHtml(product.name)}" ${units===1?'disabled':''}>−</button><span aria-label="Quantidade">${units}</span><button type="button" data-change="1" aria-label="Aumentar quantidade de ${escapeHtml(product.name)}" ${units===maxQuantity?'disabled':''}>+</button><button type="button" data-change="remove" aria-label="Remover ${escapeHtml(product.name)}">Remover</button></div></div>`;cartItems.append(item);}cartDialog.querySelector('.cart-total').textContent=currency.format(subtotalCents/100);cartDialog.querySelector('.empty-cart').hidden=quantity>0;for(const selector of ['.cart-summary','.cart-note'])cartDialog.querySelector(selector).hidden=!quantity;if(!quantity)cartForm.hidden=true;checkoutCart.hidden=!quantity||!cartForm.hidden;}
@@ -105,6 +108,7 @@ paymentButton.addEventListener('click',async()=>{
     const response=await fetch('/api/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:{name,city:address.city},address,items:[...cart.entries()].map(([id,quantity])=>({id,quantity}))})});
     const data=await response.json();
     if(!response.ok||!data.checkoutUrl)throw new Error(data.error||'Não foi possível iniciar o pagamento.');
+    savePendingPayment(data.orderId,name,address,[...cart.entries()].map(([id,quantity])=>{const product=products.find(item=>item.id===id);return {id,quantity,title:product?.name||id,unitPrice:product?.price||0};}));
     window.location.assign(data.checkoutUrl);
   }catch(error){paymentFeedback.textContent=error instanceof Error?error.message:'Não foi possível iniciar o pagamento.';paymentButton.disabled=false;}
 });
@@ -123,6 +127,7 @@ directPaymentButton.addEventListener('click',async()=>{
     const response=await fetch('/api/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:{name,city:address.city},address,items:[{id:selected.id,quantity}]})});
     const data=await response.json();
     if(!response.ok||!data.checkoutUrl)throw new Error(data.error||'Não foi possível iniciar o pagamento.');
+    savePendingPayment(data.orderId,name,address,[{id:selected.id,quantity,title:selected.name,unitPrice:selected.price}]);
     window.location.assign(data.checkoutUrl);
   }catch(error){directPaymentFeedback.textContent=error instanceof Error?error.message:'Não foi possível iniciar o pagamento.';directPaymentButton.disabled=false;}
 });
@@ -140,7 +145,7 @@ async function startCatalog(){
   if(paymentState){
     const messages={success:'Pagamento aprovado. Obrigado pelo pedido!',pending:'Pagamento pendente. A loja confirmará a atualização em breve.',failure:'O pagamento não foi concluído. Você pode tentar novamente.'};
     const feedback=document.querySelector('.cart-feedback');feedback.textContent=messages[paymentState]||'';
-    if(feedback.textContent)setTimeout(()=>feedback.textContent='',6000);
+    if(paymentState==='success')showPaymentWhatsApp(feedback); else if(feedback.textContent)setTimeout(()=>feedback.textContent='',6000);
     history.replaceState({},'',location.pathname);
   }
 }
