@@ -20,6 +20,7 @@ const directPaymentButton = document.querySelector('.direct-payment-btn');
 const directPaymentFeedback = document.querySelector('.direct-payment-feedback');
 const postPaymentActions = document.querySelector('.post-payment-actions');
 const postPaymentWhatsAppButton = postPaymentActions.querySelector('button');
+const confirmLocationButton = postPaymentActions.querySelector('.confirm-location');
 const cartStorageKey = 'casas-angra-cart';
 const maxQuantity = 999;
 const currency = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -107,6 +108,14 @@ function pendingPaymentMessage(paymentState){
   }catch{return 'Olá, Casas Angra! Acabei de realizar um pagamento pelo site. Podem confirmar meu pedido?';}
 }
 postPaymentWhatsAppButton.addEventListener('click',()=>openWhatsApp(pendingPaymentMessage(new URLSearchParams(location.search).get('payment')||'success')));
+confirmLocationButton.addEventListener('click',()=>{
+  try{
+    const pending=JSON.parse(localStorage.getItem('casas-angra-pending-payment')||'null');
+    const address=pending?.address||{};
+    const addressLines=[`Rua: ${address.street||''}, nº ${address.number||''}`,`${address.neighborhood||''} · ${address.city||''} - ${address.state||''}`,`CEP: ${address.cep||''}${address.complement?` · ${address.complement}`:''}${address.reference?` · Referência: ${address.reference}`:''}`];
+    openWhatsApp(['Olá, Casas Angra! Já realizei o pagamento e quero confirmar o local de entrega:','',...addressLines,'','O endereço está correto para a entrega?'].join('\n'));
+  }catch{openWhatsApp('Olá, Casas Angra! Já realizei o pagamento e quero confirmar o local de entrega.');}
+});
 function readCart(){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey))||{};return new Map(products.filter(({id})=>Number.isInteger(saved[id])&&saved[id]>0&&saved[id]<=maxQuantity).map(({id})=>[id,saved[id]]));}catch{return new Map();}}
 function setQuantity(id,quantity){if(quantity>maxQuantity)return false;if(quantity>0)cart.set(id,quantity);else cart.delete(id);try{localStorage.setItem(cartStorageKey,JSON.stringify(Object.fromEntries(cart)));}catch{}renderCart();return true;}
 function renderCart(){const quantity=[...cart.values()].reduce((total,value)=>total+value,0);cartButton.querySelector('.cart-count').textContent=quantity;cartItems.replaceChildren();let subtotalCents=0;for(const product of products){const units=cart.get(product.id);if(!units)continue;const lineCents=Math.round(product.price*100)*units;subtotalCents+=lineCents;const item=document.createElement('li');item.dataset.product=product.id;item.innerHTML=`<img src="${escapeHtml(imageSrc(product.image))}" alt=""><div><strong>${escapeHtml(product.name)}</strong><div>${currency.format(lineCents/100)}</div><div class="cart-controls"><button type="button" data-change="-1" aria-label="Diminuir quantidade de ${escapeHtml(product.name)}" ${units===1?'disabled':''}>−</button><span aria-label="Quantidade">${units}</span><button type="button" data-change="1" aria-label="Aumentar quantidade de ${escapeHtml(product.name)}" ${units===maxQuantity?'disabled':''}>+</button><button type="button" data-change="remove" aria-label="Remover ${escapeHtml(product.name)}">Remover</button></div></div>`;cartItems.append(item);}cartDialog.querySelector('.cart-total').textContent=currency.format(subtotalCents/100);cartDialog.querySelector('.empty-cart').hidden=quantity>0;for(const selector of ['.cart-summary','.cart-note'])cartDialog.querySelector(selector).hidden=!quantity;if(!quantity)cartForm.hidden=true;checkoutCart.hidden=!quantity||!cartForm.hidden;}
