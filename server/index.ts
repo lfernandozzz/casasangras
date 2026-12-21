@@ -79,7 +79,7 @@ function publicOrder(order: StoredOrder): Record<string, unknown> { return { ...
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/products', async (_req, res) => { try { return res.json(await activeProductList()); } catch { return res.status(503).json({ error: 'Catálogo indisponível.' }); } });
-app.get('/api/images/:id', async (req, res) => { try { requireDatabase(); const data = await getProductImage(text(req.params.id, 20).toUpperCase()); if (!data) return res.sendStatus(404); const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+=*)$/.exec(data); if (!match) return res.sendStatus(404); res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.type(match[1]).send(Buffer.from(match[2], 'base64')); } catch { return res.sendStatus(404); } });
+app.get('/api/images/:id', async (req, res) => { try { requireDatabase(); const data = await getProductImage(text(req.params.id, 20).toUpperCase()); if (!data) return res.sendStatus(404); const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+=*)$/.exec(data); if (!match) return res.sendStatus(404); res.setHeader('Cache-Control', 'no-cache, must-revalidate'); res.type(match[1]).send(Buffer.from(match[2], 'base64')); } catch { return res.sendStatus(404); } });
 app.post('/api/checkout/preferences', rateLimit('checkout', 10 * 60 * 1000, 10), async (req, res) => {
   try {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return res.status(400).json({ error: 'Requisição inválida.' });
