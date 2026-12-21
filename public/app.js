@@ -75,6 +75,12 @@ search.addEventListener('input',()=>{category='Todos';render();if(search.value.t
 document.querySelector('.search').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#catalogo').scrollIntoView({behavior:'smooth'});});
 function openProductOrder(){directPurchase=true;productActions.hidden=true;order.hidden=false;order.elements.nome.focus();}
 document.querySelector('.buy-now').addEventListener('click',()=>openProductOrder());
+document.querySelector('.whatsapp-product').addEventListener('click',()=>{
+  directPurchase=false;
+  productActions.hidden=true;
+  order.hidden=false;
+  order.elements.nome.focus();
+});
 addToCartButton.addEventListener('click',()=>{
   if(!selected)return;
   setQuantity(selected.id,(cart.get(selected.id)||0)+1);
