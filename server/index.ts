@@ -51,10 +51,10 @@ function normalizeProduct(body: unknown): CatalogItem {
   if (!/^[A-Z0-9]{2,20}$/.test(id) || name.length < 2 || category.length < 2 || !(/^[a-z0-9-]+$/i.test(image) || /^https:\/\//i.test(image) || /^uploaded:[A-Z0-9]{2,20}$/.test(image)) || (imageData && !/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(imageData)) || description.length < 2 || !Number.isFinite(price) || price <= 0 || price > 100000) throw new Error('Dados do produto inválidos.');
   return { id, name, price: Math.round(price * 100) / 100, category, image, description, ...(imageData ? { imageData } : {}) };
 }
-function normalizeAddress(input: unknown): { cep: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string; reference: string } {
+function normalizeAddress(input: unknown): { whatsapp: string; cep: string; street: string; number: string; complement: string; neighborhood: string; city: string; state: string; reference: string } {
   const data = (input ?? {}) as Record<string, unknown>;
-  const address = { cep: text(data.cep, 9), street: text(data.street, 120), number: text(data.number, 20), complement: text(data.complement, 80), neighborhood: text(data.neighborhood, 80), city: text(data.city, 80), state: text(data.state, 2).toUpperCase(), reference: text(data.reference, 120) };
-  if (!/^\d{5}-?\d{3}$/.test(address.cep) || address.street.length < 2 || address.number.length < 1 || address.neighborhood.length < 2 || address.city.length < 2 || !/^[A-Z]{2}$/.test(address.state)) throw new Error('Informe um endereço de entrega completo.');
+  const address = { whatsapp: text(data.whatsapp, 15).replace(/\D/g, ''), cep: text(data.cep, 9), street: text(data.street, 120), number: text(data.number, 20), complement: text(data.complement, 80), neighborhood: text(data.neighborhood, 80), city: text(data.city, 80), state: text(data.state, 2).toUpperCase(), reference: text(data.reference, 120) };
+  if (!/^\d{10,11}$/.test(address.whatsapp) || !/^\d{5}-?\d{3}$/.test(address.cep) || address.street.length < 2 || address.number.length < 1 || address.neighborhood.length < 2 || address.city.length < 2 || !/^[A-Z]{2}$/.test(address.state)) throw new Error('Informe o WhatsApp e um endereço de entrega completo.');
   address.cep = address.cep.replace(/\D/g, '');
   return address;
 }
