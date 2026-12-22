@@ -78,12 +78,6 @@ search.addEventListener('input',()=>{category='Todos';render();if(search.value.t
 document.querySelector('.search').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#catalogo').scrollIntoView({behavior:'smooth'});});
 function openProductOrder(){directPurchase=true;productActions.hidden=true;order.hidden=false;order.elements.nome.focus();}
 document.querySelector('.buy-now').addEventListener('click',()=>openProductOrder());
-document.querySelector('.whatsapp-product').addEventListener('click',()=>{
-  directPurchase=false;
-  productActions.hidden=true;
-  order.hidden=false;
-  order.elements.nome.focus();
-});
 addToCartButton.addEventListener('click',()=>{
   if(!selected)return;
   setQuantity(selected.id,(cart.get(selected.id)||0)+1);
@@ -94,7 +88,6 @@ document.querySelector('#product-dialog .close').addEventListener('click',()=>di
 dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dialog.close();});
 dialog.addEventListener('close',()=>opener?.focus());
 order.elements.nome.addEventListener('input',()=>order.elements.nome.setCustomValidity(''));
-order.addEventListener('submit',event=>{event.preventDefault();const name=order.elements.nome.value.trim();if(!name){order.elements.nome.setCustomValidity('Informe seu nome.');order.elements.nome.reportValidity();return;}const address=getDeliveryAddress(order);if(!address)return;const addressLines=[`Entrega: ${address.street}, ${address.number}${address.complement?', '+address.complement:''}`,`${address.neighborhood} · ${address.city} - ${address.state}`,`CEP: ${address.cep}${address.reference?` · Referência: ${address.reference}`:''}`];const message=[`Olá, Casas Angra! Meu nome é ${name}${directPurchase?'. Quero fazer este pedido pelo site:':'. Vi este item no catálogo do site:'}`,'',`Produto: ${selected.name} (${selected.id})`,`Quantidade: ${order.elements.quantidade.value}`,...addressLines,'','Podem confirmar o valor, a disponibilidade e as opções de pagamento?'].join('\n');openWhatsApp(message);dialog.close();});
 function openWhatsApp(message){window.location.assign(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`);}
 function savePendingPayment(orderId,name,address,items){try{localStorage.setItem('casas-angra-pending-payment',JSON.stringify({orderId,name,address,items}));}catch{}}
 function pendingPaymentMessage(paymentState){
