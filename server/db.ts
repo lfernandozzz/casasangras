@@ -1,7 +1,7 @@
 import mysql, { type Pool } from 'mysql2/promise';
 import { catalog, type CatalogItem } from './catalog.js';
 
-export type ProductRecord = CatalogItem & { active: boolean };
+export type ProductRecord = CatalogItem & { active: boolean; updatedAt?: string };
 export type StoredOrder = {
   id: string;
   customerName: string;
@@ -87,7 +87,7 @@ export async function initDatabase(): Promise<boolean> {
 }
 export function databaseReady(): boolean { return Boolean(pool); }
 function requirePool(): Pool { if (!pool) throw new Error('Banco não configurado'); return pool; }
-function mapProduct(row: any): ProductRecord { return { id: row.id, name: row.name, price: Number(row.price_cents) / 100, category: row.category, image: row.image, description: row.description, active: Boolean(row.active) }; }
+function mapProduct(row: any): ProductRecord { return { id: row.id, name: row.name, price: Number(row.price_cents) / 100, category: row.category, image: row.image, description: row.description, active: Boolean(row.active), updatedAt: row.updated_at?.toISOString?.() ?? String(row.updated_at ?? '') }; }
 function mapOrder(row: any): StoredOrder { return { id: row.id, customerName: row.customer_name, city: row.city, itemsJson: row.items_json, totalCents: Number(row.total_cents), paymentStatus: row.payment_status ?? row.status, fulfillmentStatus: row.fulfillment_status ?? 'waiting', preferenceId: row.preference_id ?? undefined, paymentId: row.payment_id ?? undefined, addressJson: row.address_json ?? undefined, createdAt: row.created_at?.toISOString?.() ?? String(row.created_at ?? '') }; }
 export async function listProducts(activeOnly = false): Promise<ProductRecord[]> { const [rows] = await requirePool().query(`SELECT * FROM products ${activeOnly ? 'WHERE active = TRUE' : ''} ORDER BY created_at DESC, name ASC`); return (rows as any[]).map(mapProduct); }
 export async function findProduct(id: string): Promise<ProductRecord | undefined> { const [rows] = await requirePool().query('SELECT * FROM products WHERE id = ? LIMIT 1', [id]); const row = (rows as any[])[0]; return row ? mapProduct(row) : undefined; }
