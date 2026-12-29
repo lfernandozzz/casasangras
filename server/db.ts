@@ -49,7 +49,10 @@ export async function initDatabase(): Promise<boolean> {
       database: parsed.pathname.replace(/^\//, ''),
       ssl: tlsRequested ? { rejectUnauthorized: true } : undefined,
       waitForConnections: true,
-      connectionLimit: 5
+      connectionLimit: 5,
+      connectTimeout: 10000,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000
     });
     await pool.query(`CREATE TABLE IF NOT EXISTS products (
       id VARCHAR(20) PRIMARY KEY, name VARCHAR(120) NOT NULL, price_cents INT NOT NULL,
@@ -86,6 +89,10 @@ export async function initDatabase(): Promise<boolean> {
   } catch (error) { console.error('Não foi possível inicializar o banco:', error); pool = undefined; return false; }
 }
 export function databaseReady(): boolean { return Boolean(pool); }
+export async function checkDatabase(): Promise<boolean> {
+  if (!pool) return false;
+  try { await pool.query('SELECT 1'); return true; } catch { return false; }
+}
 function requirePool(): Pool { if (!pool) throw new Error('Banco não configurado'); return pool; }
 function mapProduct(row: any): ProductRecord { return { id: row.id, name: row.name, price: Number(row.price_cents) / 100, category: row.category, image: row.image, description: row.description, active: Boolean(row.active), updatedAt: row.updated_at?.toISOString?.() ?? String(row.updated_at ?? '') }; }
 function mapOrder(row: any): StoredOrder { return { id: row.id, customerName: row.customer_name, city: row.city, itemsJson: row.items_json, totalCents: Number(row.total_cents), paymentStatus: row.payment_status ?? row.status, fulfillmentStatus: row.fulfillment_status ?? 'waiting', preferenceId: row.preference_id ?? undefined, paymentId: row.payment_id ?? undefined, addressJson: row.address_json ?? undefined, createdAt: row.created_at?.toISOString?.() ?? String(row.created_at ?? '') }; }

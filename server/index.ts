@@ -3,7 +3,7 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { catalog, catalogById, type CatalogItem } from './catalog.js';
-import { databaseReady, deleteProduct, findOrder, findOrderByPaymentReference, findProduct, getAdminSummary, getProductImage, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
+import { checkDatabase, databaseReady, deleteProduct, findOrder, findOrderByPaymentReference, findProduct, getAdminSummary, getProductImage, initDatabase, insertOrder, insertProduct, listOrders, listProducts, setFulfillment, setPayment, setPreference, setProductActive, updateProduct, type ProductRecord, type StoredOrder } from './db.js';
 
 const app = express();
 const root = process.cwd();
@@ -42,7 +42,16 @@ async function updatePreference(id: string, preferenceId: string): Promise<void>
 async function updatePayment(id: string, status: string, paymentId: string): Promise<void> { const memory = memoryOrders.get(id); if (memory) { memory.paymentStatus = status; memory.paymentId = paymentId; } requireDatabase(); await setPayment(id, status, paymentId); }
 async function loadOrder(id: string): Promise<StoredOrder | undefined> { if (databaseReady()) return findOrder(id); return memoryOrders.get(id); }
 async function loadOrderByPaymentReference(id: string): Promise<StoredOrder | undefined> { if (databaseReady()) return findOrderByPaymentReference(id); return memoryOrders.get(id); }
-async function activeProductList(): Promise<Array<Record<string, unknown>>> { if (databaseReady()) return (await listProducts(true)).map(mapProduct); return [...memoryProducts.values()].filter((product) => product.active).map(mapProduct); }
+const wait = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
+async function activeProductList(): Promise<Array<Record<string, unknown>>> {
+  if (!databaseReady()) return [...memoryProducts.values()].filter((product) => product.active).map(mapProduct);
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try { return (await listProducts(true)).map(mapProduct); }
+    catch (error) { lastError = error; if (attempt < 2) await wait(250 * (attempt + 1)); }
+  }
+  throw lastError;
+}
 async function findTrustedProduct(id: string): Promise<ProductRecord | CatalogItem | undefined> { if (databaseReady()) return findProduct(id); return memoryProducts.get(id) ?? catalogById.get(id); }
 
 function normalizeProduct(body: unknown): CatalogItem {
@@ -77,7 +86,7 @@ function adminSessionValid(req: Request): boolean { const raw = readSession(req)
 function requireAdmin(req: Request, res: Response, next: NextFunction): void { if (!adminSessionValid(req)) { res.status(401).json({ error: 'Não foi possível autenticar.' }); return; } next(); }
 function publicOrder(order: StoredOrder): Record<string, unknown> { return { ...order, itemsJson: order.itemsJson }; }
 
-app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/health', async (_req, res) => res.json({ ok: true, database: await checkDatabase() }));
 app.get('/api/products', async (_req, res) => { try { return res.json(await activeProductList()); } catch { return res.status(503).json({ error: 'Catálogo indisponível.' }); } });
 app.get('/api/images/:id', async (req, res) => { try { requireDatabase(); const data = await getProductImage(text(req.params.id, 20).toUpperCase()); if (!data) return res.sendStatus(404); const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+=*)$/.exec(data); if (!match) return res.sendStatus(404); const cachePolicy = 'public, max-age=31536000, immutable, s-maxage=31536000'; res.setHeader('Cache-Control', cachePolicy); res.setHeader('Vercel-CDN-Cache-Control', 'public, max-age=31536000, immutable'); res.type(match[1]).send(Buffer.from(match[2], 'base64')); } catch { return res.sendStatus(404); } });
 app.post('/api/checkout/preferences', rateLimit('checkout', 10 * 60 * 1000, 10), async (req, res) => {

@@ -156,11 +156,14 @@ directPaymentButton.addEventListener('click',async()=>{
 cartForm.elements.nome.addEventListener('input',()=>cartForm.elements.nome.setCustomValidity(''));
 cartForm.addEventListener('submit',event=>{event.preventDefault();if(!cart.size)return;const name=cartForm.elements.nome.value.trim();if(!name){cartForm.elements.nome.setCustomValidity('Informe seu nome.');cartForm.elements.nome.reportValidity();return;}const address=getDeliveryAddress(cartForm);if(!address)return;const lines=products.filter(product=>cart.has(product.id)).map(product=>`${cart.get(product.id)}× ${product.name} (${product.id})`);const addressLines=[`Entrega: ${address.street}, ${address.number}${address.complement?', '+address.complement:''}`,`${address.neighborhood} · ${address.city} - ${address.state}`,`CEP: ${address.cep}${address.reference?` · Referência: ${address.reference}`:''}`];openWhatsApp(['Olá, Casas Angra! Meu nome é '+name+'. Quero fazer este pedido pelo site:','',...lines,'',...addressLines,'','Podem confirmar os valores, a disponibilidade e as opções de pagamento?'].join('\n'));});
 async function startCatalog(){
-  try{
-    const response=await fetch('/api/products');
-    const remote=await response.json();
-    if(response.ok&&Array.isArray(remote)&&remote.length){products=remote;cart=readCart();}
-  }catch{}
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      const response=await fetch('/api/products',{cache:'no-store'});
+      const remote=await response.json();
+      if(response.ok&&Array.isArray(remote)&&remote.length){products=remote;cart=readCart();break;}
+    }catch{}
+    if(attempt<3) await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+  }
   products.filter(product=>product.category==='Natal').forEach((product,index)=>document.querySelector('.holiday-grid').append(createProductCard(product,index)));
   renderCart();render();
   const paymentState=new URLSearchParams(location.search).get('payment');
