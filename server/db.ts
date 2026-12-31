@@ -112,12 +112,18 @@ export async function findOrderByPaymentReference(id: string): Promise<StoredOrd
 export async function listOrders(view?: string): Promise<StoredOrder[]> {
   const filters: Record<string, string> = {
     active: "((payment_status IN ('approved','authorized')) OR fulfillment_status IN ('preparing','ready','delivered') OR (payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR)) AND fulfillment_status <> 'cancelled'",
-    pending: "payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR AND fulfillment_status <> 'cancelled'",
-    abandoned: "payment_status = 'pending' AND created_at < NOW() - INTERVAL 24 HOUR",
-    cancelled: "(payment_status IN ('rejected','cancelled') OR fulfillment_status = 'cancelled')"
+      pending: "payment_status = 'pending' AND created_at >= NOW() - INTERVAL 24 HOUR AND fulfillment_status <> 'cancelled'",
+      abandoned: "payment_status = 'pending' AND created_at < NOW() - INTERVAL 24 HOUR",
+      cancelled: "(payment_status IN ('rejected','cancelled') OR fulfillment_status = 'cancelled')",
+      paid: "payment_status IN ('approved','authorized')"
   };
   const filter = view && filters[view];
   const [rows] = await requirePool().query(`SELECT * FROM orders${filter ? ` WHERE ${filter}` : ''} ORDER BY created_at DESC`);
+  return (rows as any[]).map(mapOrder);
+}
+export async function listOrdersReport(period: 'week' | 'month'): Promise<StoredOrder[]> {
+  const interval = period === 'month' ? '30 DAY' : '7 DAY';
+  const [rows] = await requirePool().query(`SELECT * FROM orders WHERE created_at >= NOW() - INTERVAL ${interval} ORDER BY created_at DESC`);
   return (rows as any[]).map(mapOrder);
 }
 export async function getAdminSummary(): Promise<AdminSummary> {
